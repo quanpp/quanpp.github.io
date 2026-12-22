@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0.3" y2="1">
+      <stop offset="0" stop-color="#1E1C18"/>
+      <stop offset="0.6" stop-color="#181613"/>
+      <stop offset="1" stop-color="#121110"/>
+    </linearGradient>
+    <radialGradient id="lamp" cx="0.72" cy="0.18" r="0.85">
+      <stop offset="0" stop-color="#8A7350" stop-opacity="0.20"/>
+      <stop offset="0.5" stop-color="#5A4B35" stop-opacity="0.06"/>
+      <stop offset="1" stop-color="#5A4B35" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="ink" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="34"/>
+    </filter>
+    <filter id="grain" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch" result="n"/>
+      <feColorMatrix in="n" type="saturate" values="0"/>
+      <feComponentTransfer>
+        <feFuncA type="linear" slope="0.22" intercept="0"/>
+      </feComponentTransfer>
+    </filter>
+    <pattern id="grid" width="72" height="72" patternUnits="userSpaceOnUse">
+      <path d="M72 0H0V72" fill="none" stroke="#F1E6D2" stroke-opacity="0.065" stroke-width="1"/>
+    </pattern>
+    <radialGradient id="vignette" cx="0.5" cy="0.45" r="0.75">
+      <stop offset="0.55" stop-color="#000000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0.35"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="1600" height="900" fill="url(#bg)"/>
+  <rect width="1600" height="900" fill="url(#lamp)"/>
+
+  <!-- 宣纸上的墨晕：低饱和、不规则 -->
+  <g filter="url(#ink)">
+    <ellipse cx="1330" cy="680" rx="330" ry="120" fill="#3E3527" opacity="0.42"/>
+    <ellipse cx="200" cy="150" rx="270" ry="110" fill="#2E2820" opacity="0.5"/>
+    <ellipse cx="980" cy="90" rx="220" ry="70" fill="#4A3E2D" opacity="0.32"/>
+    <ellipse cx="470" cy="860" rx="240" ry="70" fill="#2A251E" opacity="0.4"/>
+  </g>
+
+  <!-- 稿纸格线 -->
+  <rect width="1600" height="900" fill="url(#grid)"/>
+
+  <!-- 纸张颗粒 -->
+  <rect width="1600" height="900" filter="url(#grain)" opacity="0.55"/>
+
+  <!-- 暗角 -->
+  <rect width="1600" height="900" fill="url(#vignette)"/>
+
+  <!-- 底部朱红细线 -->
+  <rect x="0" y="896" width="1600" height="4" fill="#B33A2B" opacity="0.9"/>
+</svg>
