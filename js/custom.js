@@ -29,6 +29,42 @@
     }
   }
 
+  function initSidebarCategoryToggle() {
+    var list = document.getElementById('aside-cat-list');
+    if (!list) return;
+
+    var parents = list.querySelectorAll('.card-category-list-item.parent > a');
+    for (var i = 0; i < parents.length; i++) {
+      var link = parents[i];
+      var child = link.parentNode.querySelector(':scope > .card-category-list.child');
+      if (!child) continue;
+      link.classList.remove('expand');
+      link.setAttribute('aria-expanded', 'false');
+      link.classList.add('pp-cat-parent');
+    }
+
+    if (list.getAttribute('data-pp-bound') === '1') return;
+    list.setAttribute('data-pp-bound', '1');
+
+    list.addEventListener('click', function (e) {
+      // 点击右侧小箭头仍然只负责展开/收起，不跳转
+      if (e.target.closest('i.expand')) return;
+
+      var link = e.target.closest('.card-category-list-item.parent > a');
+      if (!link || !list.contains(link)) return;
+
+      var child = link.parentNode.querySelector(':scope > .card-category-list.child');
+      if (!child) return;
+
+      // 第一次点击：只展开子分类；展开后再次点击才进入大分类页面
+      if (!link.classList.contains('expand')) {
+        e.preventDefault();
+        link.classList.add('expand');
+        link.setAttribute('aria-expanded', 'true');
+      }
+    });
+  }
+
   function buildHeroIndex() {
     var header = document.querySelector('#page-header.full_page');
     if (!header || header.querySelector('.pp-hero-index')) return;
@@ -76,6 +112,7 @@
   function init() {
     addPageClass();
     organizeCategoryCounts();
+    initSidebarCategoryToggle();
     buildHeroIndex();
   }
 

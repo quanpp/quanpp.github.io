@@ -2166,3 +2166,117 @@ body:has(#page > #article-container) #page-header.not-home-page #page-site-info 
   #category .article-sort,
   #tag .article-sort { padding-left: 20px; }
 }
+
+/* ============================================================
+   V5.6 · 侧边分类两步点击、头像完整显示与流畅度
+   ============================================================ */
+
+/* 导航左侧头像：改用真实头像，不再显示被截断的 P. 字母 */
+#page-header #nav .site-name::before {
+  content: "" !important;
+  width: 28px !important;
+  height: 28px !important;
+  margin-right: 9px;
+  border-radius: 50%;
+  background: url('/img/naiwa-avatar.jpg') center / cover no-repeat !important;
+  color: transparent !important;
+  font-size: 0 !important;
+  letter-spacing: 0 !important;
+  box-shadow: 0 0 0 1px var(--pp-line);
+  vertical-align: middle;
+}
+
+/* 侧栏头像：略放大并改为圆角方形，完整保留画面内容 */
+#aside-content .card-info {
+  grid-template-columns: 52px 1fr;
+  gap: 0 14px;
+}
+#aside-content .card-info .avatar-img {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  overflow: hidden;
+}
+#aside-content .card-info .avatar-img img {
+  border-radius: 14px;
+  object-fit: cover;
+  object-position: center 42%;
+}
+
+/* 侧栏分类：父级箭头与点击提示 */
+#aside-content .card-categories .card-category-list > li > a.pp-cat-parent { cursor: pointer; }
+#aside-content .card-categories .card-category-list > li > a > i.expand {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  margin: 0 0 0 2px;
+  padding: 0;
+  float: none;
+  color: var(--pp-meta);
+  font-size: 10px;
+  transform: rotate(180deg);
+  transition: transform .2s ease, color .2s ease;
+}
+#aside-content .card-categories .card-category-list > li > a.expand > i.expand {
+  color: var(--pp-accent);
+  transform: rotate(-90deg);
+}
+#aside-content .card-categories .card-category-list > li > a.expand {
+  color: var(--pp-ink);
+}
+
+/* 去掉固定导航的实时模糊，滚动更流畅 */
+#page-header.nav-fixed #nav,
+#page-header.not-top-img #nav {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  background: rgba(255, 255, 255, .97);
+}
+[data-theme='dark'] #page-header.nav-fixed #nav,
+[data-theme='dark'] #page-header.not-top-img #nav {
+  background: rgba(17, 19, 21, .97);
+}
+
+/* ============================================================
+   V5.7 · 修正导航 PP 圆标完整显示，侧栏头像保持圆形
+   ============================================================ */
+
+#page-header #nav .site-name::before {
+  content: "PP" !important;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  width: 30px !important;
+  height: 30px !important;
+  margin-right: 9px;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--pp-ink) !important;
+  color: var(--pp-card) !important;
+  font-family: var(--pp-sans) !important;
+  font-size: 9px !important;
+  font-weight: 800 !important;
+  line-height: 1 !important;
+  letter-spacing: .01em !important;
+  text-indent: 0;
+  box-shadow: none;
+  vertical-align: middle;
+  overflow: visible;
+}
+
+#aside-content .card-info {
+  grid-template-columns: 50px 1fr;
+  gap: 0 14px;
+}
+#aside-content .card-info .avatar-img {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+}
+#aside-content .card-info .avatar-img img {
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: center 38%;
+}
