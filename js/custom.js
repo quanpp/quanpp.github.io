@@ -4,7 +4,11 @@
   function addPageClass() {
     var path = location.pathname;
     var body = document.body;
+    var pageClasses = ['pp-cat-index', 'pp-cat-detail', 'pp-tag-index', 'pp-tag-detail', 'pp-archive', 'pp-about'];
     if (!body) return;
+
+    for (var i = 0; i < pageClasses.length; i++) body.classList.remove(pageClasses[i]);
+
     if (path.indexOf('/categories/') === 0) {
       body.classList.add(document.querySelector('.category-lists') ? 'pp-cat-index' : 'pp-cat-detail');
     } else if (path.indexOf('/tags/') === 0) {
@@ -65,48 +69,112 @@
     });
   }
 
+  function buildMasthead() {
+    var header = document.querySelector('#page-header.full_page');
+    if (!header || header.querySelector('.pp-masthead')) return;
+
+    var originalInfo = header.querySelector('#site-info');
+    if (!originalInfo) return;
+
+    var titleSource = originalInfo.querySelector('#site-title');
+    var subtitleSource = originalInfo.querySelector('#subtitle, #site-subtitle');
+    var subtitleText = subtitleSource ? subtitleSource.textContent.trim() : '';
+    var masthead = document.createElement('section');
+    masthead.className = 'pp-masthead';
+    masthead.setAttribute('aria-label', '博客首页刊头与内容索引');
+
+    var copy = document.createElement('div');
+    copy.className = 'pp-masthead-copy';
+    var kicker = document.createElement('p');
+    kicker.className = 'pp-masthead-kicker';
+    kicker.textContent = 'PP / TECHNICAL NOTES';
+    var title = document.createElement('h1');
+    title.textContent = titleSource ? titleSource.textContent.trim() : 'PP 的笔记';
+    var deck = document.createElement('p');
+    deck.className = 'pp-masthead-deck';
+    deck.textContent = subtitleText || '把学过的东西写下来，留给未来的自己。';
+    copy.appendChild(kicker);
+    copy.appendChild(title);
+    copy.appendChild(deck);
+
+    var index = document.createElement('div');
+    index.className = 'pp-masthead-index';
+    index.setAttribute('aria-label', '技术内容分类索引');
+    masthead.appendChild(copy);
+    masthead.appendChild(index);
+    header.insertBefore(masthead, originalInfo);
+    originalInfo.hidden = true;
+
+    var scrollDown = header.querySelector('#scroll-down');
+    if (scrollDown) scrollDown.hidden = true;
+  }
+
   function buildHeroIndex() {
     var header = document.querySelector('#page-header.full_page');
-    if (!header || header.querySelector('.pp-hero-index')) return;
+    if (!header) return;
+    var container = header.querySelector('.pp-masthead-index');
+    if (!container || container.querySelector('.pp-hero-index')) return;
 
     var aside = document.querySelector('#aside-content');
     if (!aside) return;
-
     var categories = aside.querySelectorAll('.card-categories .card-category-list > .parent > a');
     if (!categories.length) return;
 
     var postCountEl = aside.querySelector('.site-data a:nth-child(1) .length-num');
     var postCount = postCountEl ? postCountEl.textContent.trim() : '';
-
-    var box = document.createElement('div');
+    var box = document.createElement('nav');
     box.className = 'pp-hero-index';
     box.setAttribute('aria-label', '内容索引');
 
-    var html = '<div class="pp-hero-index-head"><span>内容索引</span><span>INDEX</span></div>';
+    var head = document.createElement('div');
+    head.className = 'pp-hero-index-head';
+    var headLabel = document.createElement('span');
+    headLabel.textContent = '内容索引';
+    var headEnglish = document.createElement('span');
+    headEnglish.textContent = 'INDEX';
+    head.appendChild(headLabel);
+    head.appendChild(headEnglish);
+    box.appendChild(head);
 
     for (var i = 0; i < categories.length; i++) {
-      var link = categories[i];
-      var nameEl = link.querySelector('.card-category-list-name');
-      var countEl = link.querySelector('.card-category-list-count');
-      var name = nameEl ? nameEl.textContent.trim() : '';
-      var count = countEl ? countEl.textContent.trim() : '';
-      var num = (i + 1 < 10 ? '0' : '') + (i + 1);
+      var sourceLink = categories[i];
+      var nameEl = sourceLink.querySelector('.card-category-list-name');
+      var countEl = sourceLink.querySelector('.card-category-list-count');
+      var row = document.createElement('a');
+      row.className = 'pp-hero-index-row';
+      row.href = sourceLink.getAttribute('href');
 
-      html += '<a class="pp-hero-index-row" href="' + link.getAttribute('href') + '">' +
-        '<span class="pp-hero-index-num">' + num + '</span>' +
-        '<span class="pp-hero-index-name">' + name + '</span>' +
-        '<span class="pp-hero-index-count">' + count + '</span>' +
-        '<span class="pp-hero-index-arrow">↗</span>' +
-        '</a>';
+      var number = document.createElement('span');
+      number.className = 'pp-hero-index-num';
+      number.textContent = (i + 1 < 10 ? '0' : '') + (i + 1);
+      var name = document.createElement('span');
+      name.className = 'pp-hero-index-name';
+      name.textContent = nameEl ? nameEl.textContent.trim() : sourceLink.textContent.trim();
+      var count = document.createElement('span');
+      count.className = 'pp-hero-index-count';
+      count.textContent = countEl ? countEl.textContent.trim() : '';
+      var arrow = document.createElement('span');
+      arrow.className = 'pp-hero-index-arrow';
+      arrow.setAttribute('aria-hidden', 'true');
+      arrow.textContent = '↗';
+      row.appendChild(number);
+      row.appendChild(name);
+      row.appendChild(count);
+      row.appendChild(arrow);
+      box.appendChild(row);
     }
 
-    html += '<div class="pp-hero-index-foot">' +
-      '<a href="/archives/">全部 ' + postCount + ' 篇笔记</a>' +
-      '<span>2026 —</span>' +
-      '</div>';
-
-    box.innerHTML = html;
-    header.appendChild(box);
+    var foot = document.createElement('div');
+    foot.className = 'pp-hero-index-foot';
+    var archiveLink = document.createElement('a');
+    archiveLink.href = '/archives/';
+    archiveLink.textContent = postCount ? '全部 ' + postCount + ' 篇笔记' : '浏览全部文章';
+    var edition = document.createElement('span');
+    edition.textContent = 'FIELD NOTES';
+    foot.appendChild(archiveLink);
+    foot.appendChild(edition);
+    box.appendChild(foot);
+    container.appendChild(box);
   }
 
   function initGlassSurface() {
@@ -190,6 +258,40 @@
     };
   }
 
+  function closeMobileToc() {
+    var toc = document.getElementById('card-toc');
+    if (toc) toc.classList.remove('open');
+  }
+
+  function initMobileToc() {
+    var toc = document.getElementById('card-toc');
+    if (toc && window.matchMedia && window.matchMedia('(max-width: 900px)').matches) {
+      toc.classList.add('pp-mobile-drawer');
+    }
+    if (!toc) closeMobileToc();
+
+    if (document.documentElement.getAttribute('data-pp-toc-events') === '1') return;
+    document.documentElement.setAttribute('data-pp-toc-events', '1');
+
+    document.addEventListener('click', function (event) {
+      if (event.target.closest('#card-toc .toc-link')) closeMobileToc();
+    });
+
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape') closeMobileToc();
+    });
+
+    window.addEventListener('resize', function () {
+      var currentToc = document.getElementById('card-toc');
+      if (!currentToc) return;
+      if (window.matchMedia('(max-width: 900px)').matches) {
+        currentToc.classList.add('pp-mobile-drawer');
+      } else {
+        currentToc.classList.remove('pp-mobile-drawer', 'open');
+      }
+    }, { passive: true });
+  }
+
   function initCodeCopyFeedback() {
     var buttons = document.querySelectorAll('#article-container figure.highlight .copy-button');
 
@@ -237,10 +339,12 @@
     addPageClass();
     organizeCategoryCounts();
     initSidebarCategoryToggle();
+    buildMasthead();
     buildHeroIndex();
     initGlassSurface();
     initReadingProgress();
     initCodeCopyFeedback();
+    initMobileToc();
   }
 
   if (document.readyState === 'loading') {
