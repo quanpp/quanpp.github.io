@@ -3367,3 +3367,11 @@ body.pp-scrolled #page-header.not-top-img #nav {
     padding: 4px;
   }
 }
+
+/* V7.3 · 首屏标题直接呈现，不保留无意义的缩放入场动画 */
+#page-header.full_page #site-info #site-title,
+#page-header.full_page #site-info #site-subtitle {
+  opacity: 1 !important;
+  transform: none !important;
+  animation: none !important;
+}
