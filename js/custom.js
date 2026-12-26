@@ -109,11 +109,106 @@
     header.appendChild(box);
   }
 
+  function initReadingProgress() {
+    var article = document.querySelector('#post #article-container');
+    var oldBar = document.getElementById('pp-reading-progress');
+
+    if (typeof window.ppReadingProgressCleanup === 'function') {
+      window.ppReadingProgressCleanup();
+      window.ppReadingProgressCleanup = null;
+    }
+
+    if (!article) {
+      if (oldBar) oldBar.remove();
+      return;
+    }
+
+    var bar = oldBar || document.createElement('div');
+    bar.id = 'pp-reading-progress';
+    bar.setAttribute('aria-hidden', 'true');
+    if (!oldBar) document.body.appendChild(bar);
+
+    var ticking = false;
+    var frame = 0;
+
+    function update() {
+      ticking = false;
+      var rect = article.getBoundingClientRect();
+      var articleTop = rect.top + window.scrollY;
+      var start = Math.max(0, articleTop - 120);
+      var end = articleTop + article.offsetHeight - window.innerHeight + 160;
+      var range = Math.max(1, end - start);
+      var progress = Math.min(1, Math.max(0, (window.scrollY - start) / range));
+      bar.style.transform = 'scaleX(' + progress + ')';
+    }
+
+    function requestUpdate() {
+      if (ticking) return;
+      ticking = true;
+      frame = window.requestAnimationFrame(update);
+    }
+
+    window.addEventListener('scroll', requestUpdate, { passive: true });
+    window.addEventListener('resize', requestUpdate, { passive: true });
+    update();
+
+    window.ppReadingProgressCleanup = function () {
+      window.removeEventListener('scroll', requestUpdate);
+      window.removeEventListener('resize', requestUpdate);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
+  }
+
+  function initCodeCopyFeedback() {
+    var buttons = document.querySelectorAll('#article-container figure.highlight .copy-button');
+
+    for (var i = 0; i < buttons.length; i++) {
+      (function (button) {
+        if (button.getAttribute('data-pp-copy-bound') === '1') return;
+        button.setAttribute('data-pp-copy-bound', '1');
+        button.setAttribute('type', 'button');
+        button.setAttribute('aria-label', '复制代码');
+        button.setAttribute('title', '复制代码');
+
+        var tools = button.closest('.highlight-tools');
+        if (!tools) return;
+
+        var status = tools.querySelector('.pp-copy-status');
+        if (!status) {
+          status = document.createElement('span');
+          status.className = 'pp-copy-status';
+          status.setAttribute('aria-live', 'polite');
+          tools.appendChild(status);
+        }
+
+        var timer = null;
+        button.addEventListener('click', function () {
+          // 复制动作仍由 Butterfly 原有功能完成，这里只补充轻量状态反馈。
+          button.classList.add('pp-copied');
+          button.setAttribute('aria-label', '代码已复制');
+          button.setAttribute('title', '代码已复制');
+          status.textContent = '已复制';
+          status.classList.add('is-visible');
+
+          if (timer) window.clearTimeout(timer);
+          timer = window.setTimeout(function () {
+            button.classList.remove('pp-copied');
+            button.setAttribute('aria-label', '复制代码');
+            button.setAttribute('title', '复制代码');
+            status.classList.remove('is-visible');
+          }, 1600);
+        });
+      })(buttons[i]);
+    }
+  }
+
   function init() {
     addPageClass();
     organizeCategoryCounts();
     initSidebarCategoryToggle();
     buildHeroIndex();
+    initReadingProgress();
+    initCodeCopyFeedback();
   }
 
   if (document.readyState === 'loading') {
