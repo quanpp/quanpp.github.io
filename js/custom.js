@@ -109,6 +109,37 @@
     header.appendChild(box);
   }
 
+  function initGlassSurface() {
+    if (typeof window.ppGlassSurfaceCleanup === 'function') {
+      window.ppGlassSurfaceCleanup();
+      window.ppGlassSurfaceCleanup = null;
+    }
+
+    var ticking = false;
+    var frame = 0;
+
+    function update() {
+      ticking = false;
+      document.body.classList.toggle('pp-scrolled', window.scrollY > 24);
+    }
+
+    function requestUpdate() {
+      if (ticking) return;
+      ticking = true;
+      frame = window.requestAnimationFrame(update);
+    }
+
+    window.addEventListener('scroll', requestUpdate, { passive: true });
+    window.addEventListener('resize', requestUpdate, { passive: true });
+    update();
+
+    window.ppGlassSurfaceCleanup = function () {
+      window.removeEventListener('scroll', requestUpdate);
+      window.removeEventListener('resize', requestUpdate);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
+  }
+
   function initReadingProgress() {
     var article = document.querySelector('#post #article-container');
     var oldBar = document.getElementById('pp-reading-progress');
@@ -207,6 +238,7 @@
     organizeCategoryCounts();
     initSidebarCategoryToggle();
     buildHeroIndex();
+    initGlassSurface();
     initReadingProgress();
     initCodeCopyFeedback();
   }
