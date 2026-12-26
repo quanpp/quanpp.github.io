@@ -103,10 +103,10 @@
     masthead.appendChild(copy);
     masthead.appendChild(index);
     header.insertBefore(masthead, originalInfo);
-    originalInfo.hidden = true;
+    originalInfo.remove();
 
     var scrollDown = header.querySelector('#scroll-down');
-    if (scrollDown) scrollDown.hidden = true;
+    if (scrollDown) scrollDown.remove();
   }
 
   function buildHeroIndex() {
