@@ -117,7 +117,7 @@
 
     var aside = document.querySelector('#aside-content');
     if (!aside) return;
-    var categories = aside.querySelectorAll('.card-categories .card-category-list > .parent > a');
+    var categories = aside.querySelectorAll('.card-categories .card-category-list > .card-category-list-item.parent > a');
     if (!categories.length) return;
 
     var postCountEl = aside.querySelector('.site-data a:nth-child(1) .length-num');
