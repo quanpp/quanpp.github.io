@@ -1,294 +1,229 @@
-(function () {
-  'use strict';
+(() => {
+  'use strict'
+  const root = document.documentElement
+  const byId = id => document.getElementById(id)
+  const save = (key, value) => {
+    try { localStorage.setItem(key, value) } catch { /* Storage can be disabled. */ }
+  }
+  const mode = byId('darkmode')
+  const chrome = document.querySelector('meta[name="theme-color"]')
+  const light = chrome.content
+  function applyTheme() {
+    const dark = root.dataset.theme === 'dark'
+    chrome.content = dark ? chrome.dataset.dark : light
+    mode.title = dark ? '切换浅色' : '切换深色'
+    mode.setAttribute('aria-label', mode.title)
+  }
+  applyTheme()
+  mode.addEventListener('click', () => {
+    root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark'
+    applyTheme()
+    save('pp-theme', root.dataset.theme)
+  })
 
-  function addPageClass() {
-    var path = location.pathname;
-    var body = document.body;
-    var pageClasses = ['pp-cat-index', 'pp-cat-detail', 'pp-tag-index', 'pp-tag-detail', 'pp-archive', 'pp-about'];
-    if (!body) return;
-
-    for (var i = 0; i < pageClasses.length; i++) body.classList.remove(pageClasses[i]);
-
-    if (path.indexOf('/categories/') === 0) {
-      body.classList.add(document.querySelector('.category-lists') ? 'pp-cat-index' : 'pp-cat-detail');
-    } else if (path.indexOf('/tags/') === 0) {
-      body.classList.add(document.querySelector('.tag-cloud-list') ? 'pp-tag-index' : 'pp-tag-detail');
-    } else if (path.indexOf('/archives/') === 0) {
-      body.classList.add('pp-archive');
-    } else if (path.indexOf('/about/') === 0) {
-      body.classList.add('pp-about');
+  const menu = byId('menu')
+  const toggle = byId('toggle-menu')
+  function setMenu(open) {
+    toggle.setAttribute('aria-expanded', String(open))
+    menu.classList.toggle('open', open)
+    if (open) menu.querySelector('a').focus({ preventScroll: true })
+  }
+  toggle.addEventListener('click', () => setMenu(!menu.classList.contains('open')))
+  document.addEventListener('click', event => {
+    if (!toggle.contains(event.target)) setMenu(false)
+  })
+  document.addEventListener('focusin', event => {
+    if (!menu.contains(event.target) && !toggle.contains(event.target)) setMenu(false)
+  })
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && menu.classList.contains('open')) {
+      setMenu(false)
+      toggle.focus()
     }
+  })
+  matchMedia('(max-width: 760px)').addEventListener('change', () => setMenu(false))
+
+  for (const button of document.querySelectorAll('.category-row button')) {
+    const children = byId(button.getAttribute('aria-controls'))
+    button.addEventListener('click', () => {
+      children.hidden = !children.hidden
+      button.setAttribute('aria-expanded', String(!children.hidden))
+    })
   }
 
-  function organizeCategoryCounts() {
-    var items = document.querySelectorAll('.category-lists > .category-list > .category-list-item');
-    for (var i = 0; i < items.length; i++) {
-      var item = items[i];
-      var link = item.querySelector(':scope > .category-list-link');
-      var count = item.querySelector(':scope > .category-list-count');
-      if (link && count && count.parentNode === item) {
-        link.appendChild(count);
-        link.classList.add('pp-has-count');
+  const article = byId('article-container')
+  const aside = byId('hide-aside-btn')
+  const reader = byId('readmode')
+  // Preserve the current paragraph when changing the width of a long article.
+  function changeLayout(change) {
+    const marker = document.elementFromPoint(innerWidth * .45, 100)
+    const top = article?.contains(marker) ? marker.getBoundingClientRect().top : null
+    change()
+    if (top !== null) scrollBy(0, marker.getBoundingClientRect().top - top)
+    requestUpdate()
+  }
+  aside?.addEventListener('click', () => changeLayout(() => {
+    const hidden = root.classList.toggle('hide-aside')
+    save('pp-aside', hidden ? 'hidden' : 'shown')
+    aside.title = hidden ? '显示侧栏' : '隐藏侧栏'
+  }))
+  reader?.addEventListener('click', () => changeLayout(() => {
+    const active = root.classList.toggle('reading')
+    reader.setAttribute('aria-pressed', String(active))
+    reader.title = active ? '退出阅读模式' : '阅读模式'
+  }))
+
+  async function copyText(text) {
+    try {
+      await navigator.clipboard.writeText(text)
+    } catch {
+      const input = document.createElement('textarea')
+      input.style.cssText = 'position:fixed;top:0;left:0;opacity:0'
+      input.value = text
+      const focused = document.activeElement
+      document.body.append(input)
+      try {
+        input.select()
+        if (!document.execCommand('copy')) throw new Error('Clipboard unavailable')
+      } finally {
+        input.remove()
+        focused?.focus({ preventScroll: true })
       }
     }
   }
 
-  function initSidebarCategoryToggle() {
-    var list = document.getElementById('aside-cat-list');
-    if (!list) return;
-
-    var parents = list.querySelectorAll('.card-category-list-item.parent > a');
-    for (var i = 0; i < parents.length; i++) {
-      var link = parents[i];
-      var child = link.parentNode.querySelector(':scope > .card-category-list.child');
-      if (!child) continue;
-      link.classList.remove('expand');
-      link.setAttribute('aria-expanded', 'false');
-      link.classList.add('pp-cat-parent');
-    }
-
-    if (list.getAttribute('data-pp-bound') === '1') return;
-    list.setAttribute('data-pp-bound', '1');
-
-    list.addEventListener('click', function (e) {
-      // 点击右侧小箭头仍然只负责展开/收起，不跳转
-      if (e.target.closest('i.expand')) return;
-
-      var link = e.target.closest('.card-category-list-item.parent > a');
-      if (!link || !list.contains(link)) return;
-
-      var child = link.parentNode.querySelector(':scope > .card-category-list.child');
-      if (!child) return;
-
-      // 第一次点击：只展开子分类；展开后再次点击才进入大分类页面
-      if (!link.classList.contains('expand')) {
-        e.preventDefault();
-        link.classList.add('expand');
-        link.setAttribute('aria-expanded', 'true');
+  function prepareCode(figure, index) {
+    const table = figure.querySelector('table')
+    const pre = figure.querySelector('.code pre')
+    if (!pre || !table) return
+    table.id = `code-${index}`
+    table.setAttribute('role', 'presentation')
+    const tools = document.createElement('div')
+    tools.className = 'highlight-tools'
+    tools.innerHTML = `
+      <button type="button" aria-expanded="true" title="展开或收起代码">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg>
+        <span></span>
+      </button>
+      <button type="button" class="copy-button" aria-label="复制代码">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M15 6V5q0-2-2-2H5q-2 0-2 2v8q0 2 2 2h1"/></svg>
+        <span aria-live="polite">复制</span>
+      </button>`
+    const [fold, copy] = tools.querySelectorAll('button')
+    const status = copy.querySelector('span')
+    fold.setAttribute('aria-controls', table.id)
+    fold.querySelector('span').textContent = (figure.classList[1] || 'text').toUpperCase()
+    fold.addEventListener('click', () => {
+      table.hidden = !table.hidden
+      fold.setAttribute('aria-expanded', String(!table.hidden))
+      requestUpdate()
+    })
+    let reset
+    copy.addEventListener('click', async () => {
+      clearTimeout(reset)
+      const lines = Array.from(pre.querySelectorAll(':scope > .line'))
+      const text = lines.length ? lines.map(line => line.textContent).join('\n') : pre.innerText
+      try {
+        await copyText(text)
+        status.textContent = '已复制'
+        copy.dataset.done = ''
+      } catch {
+        status.textContent = '复制失败，请手动复制'
       }
-    });
+      reset = setTimeout(() => {
+        status.textContent = '复制'
+        delete copy.dataset.done
+      }, 1800)
+    })
+    figure.prepend(tools)
   }
 
-  function buildHeroIndex() {
-    var header = document.querySelector('#page-header.full_page');
-    if (!header || header.querySelector('.pp-hero-index')) return;
+  article?.querySelectorAll('figure.highlight').forEach(prepareCode)
+  article?.querySelectorAll('img[title]:not([alt])').forEach(img => { img.alt = img.title })
+  article?.querySelectorAll('table:not(.highlight table)').forEach(table => {
+    const wrapper = document.createElement('div')
+    wrapper.className = 'table-wrap'
+    wrapper.tabIndex = 0
+    wrapper.setAttribute('role', 'region')
+    wrapper.setAttribute('aria-label', '表格，内容较宽时可左右滚动')
+    table.replaceWith(wrapper)
+    wrapper.append(table)
+  })
 
-    var aside = document.querySelector('#aside-content');
-    if (!aside) return;
-
-    var categories = aside.querySelectorAll('.card-categories .card-category-list > .parent > a');
-    if (!categories.length) return;
-
-    var postCountEl = aside.querySelector('.site-data a:nth-child(1) .length-num');
-    var postCount = postCountEl ? postCountEl.textContent.trim() : '';
-
-    var box = document.createElement('div');
-    box.className = 'pp-hero-index';
-    box.setAttribute('aria-label', '内容索引');
-
-    var html = '<div class="pp-hero-index-head"><span>内容索引</span><span>INDEX</span></div>';
-
-    for (var i = 0; i < categories.length; i++) {
-      var link = categories[i];
-      var nameEl = link.querySelector('.card-category-list-name');
-      var countEl = link.querySelector('.card-category-list-count');
-      var name = nameEl ? nameEl.textContent.trim() : '';
-      var count = countEl ? countEl.textContent.trim() : '';
-      var num = (i + 1 < 10 ? '0' : '') + (i + 1);
-
-      html += '<a class="pp-hero-index-row" href="' + link.getAttribute('href') + '">' +
-        '<span class="pp-hero-index-num">' + num + '</span>' +
-        '<span class="pp-hero-index-name">' + name + '</span>' +
-        '<span class="pp-hero-index-count">' + count + '</span>' +
-        '<span class="pp-hero-index-arrow">↗</span>' +
-        '</a>';
-    }
-
-    html += '<div class="pp-hero-index-foot">' +
-      '<a href="/archives/">全部 ' + postCount + ' 篇笔记</a>' +
-      '<span>2026 —</span>' +
-      '</div>';
-
-    box.innerHTML = html;
-    header.appendChild(box);
-  }
-
-  function initGlassSurface() {
-    if (typeof window.ppGlassSurfaceCleanup === 'function') {
-      window.ppGlassSurfaceCleanup();
-      window.ppGlassSurfaceCleanup = null;
-    }
-
-    var ticking = false;
-    var frame = 0;
-
-    function update() {
-      ticking = false;
-      document.body.classList.toggle('pp-scrolled', window.scrollY > 24);
-    }
-
-    function requestUpdate() {
-      if (ticking) return;
-      ticking = true;
-      frame = window.requestAnimationFrame(update);
-    }
-
-    window.addEventListener('scroll', requestUpdate, { passive: true });
-    window.addEventListener('resize', requestUpdate, { passive: true });
-    update();
-
-    window.ppGlassSurfaceCleanup = function () {
-      window.removeEventListener('scroll', requestUpdate);
-      window.removeEventListener('resize', requestUpdate);
-      if (frame) window.cancelAnimationFrame(frame);
-    };
-  }
-
-  function initReadingProgress() {
-    var article = document.querySelector('#post #article-container');
-    var oldBar = document.getElementById('pp-reading-progress');
-
-    if (typeof window.ppReadingProgressCleanup === 'function') {
-      window.ppReadingProgressCleanup();
-      window.ppReadingProgressCleanup = null;
-    }
-
-    if (!article) {
-      if (oldBar) oldBar.remove();
-      return;
-    }
-
-    var bar = oldBar || document.createElement('div');
-    bar.id = 'pp-reading-progress';
-    bar.setAttribute('aria-hidden', 'true');
-    if (!oldBar) document.body.appendChild(bar);
-
-    var ticking = false;
-    var frame = 0;
-
-    function update() {
-      ticking = false;
-      var rect = article.getBoundingClientRect();
-      var articleTop = rect.top + window.scrollY;
-      var start = Math.max(0, articleTop - 120);
-      var end = articleTop + article.offsetHeight - window.innerHeight + 160;
-      var range = Math.max(1, end - start);
-      var progress = Math.min(1, Math.max(0, (window.scrollY - start) / range));
-      bar.style.transform = 'scaleX(' + progress + ')';
-    }
-
-    function requestUpdate() {
-      if (ticking) return;
-      ticking = true;
-      frame = window.requestAnimationFrame(update);
-    }
-
-    window.addEventListener('scroll', requestUpdate, { passive: true });
-    window.addEventListener('resize', requestUpdate, { passive: true });
-    update();
-
-    window.ppReadingProgressCleanup = function () {
-      window.removeEventListener('scroll', requestUpdate);
-      window.removeEventListener('resize', requestUpdate);
-      if (frame) window.cancelAnimationFrame(frame);
-    };
-  }
-
-  function closeMobileToc() {
-    var toc = document.getElementById('card-toc');
-    if (toc) toc.classList.remove('open');
-  }
-
-  function initMobileToc() {
-    var toc = document.getElementById('card-toc');
-    if (toc && window.matchMedia && window.matchMedia('(max-width: 900px)').matches) {
-      toc.classList.add('pp-mobile-drawer');
-    }
-    if (!toc) closeMobileToc();
-
-    if (document.documentElement.getAttribute('data-pp-toc-events') === '1') return;
-    document.documentElement.setAttribute('data-pp-toc-events', '1');
-
-    document.addEventListener('click', function (event) {
-      if (event.target.closest('#card-toc .toc-link')) closeMobileToc();
-    });
-
-    document.addEventListener('keydown', function (event) {
-      if (event.key === 'Escape') closeMobileToc();
-    });
-
-    window.addEventListener('resize', function () {
-      var currentToc = document.getElementById('card-toc');
-      if (!currentToc) return;
-      if (window.matchMedia('(max-width: 900px)').matches) {
-        currentToc.classList.add('pp-mobile-drawer');
-      } else {
-        currentToc.classList.remove('pp-mobile-drawer', 'open');
-      }
-    }, { passive: true });
-  }
-
-  function initCodeCopyFeedback() {
-    var buttons = document.querySelectorAll('#article-container figure.highlight .copy-button');
-
-    for (var i = 0; i < buttons.length; i++) {
-      (function (button) {
-        if (button.getAttribute('data-pp-copy-bound') === '1') return;
-        button.setAttribute('data-pp-copy-bound', '1');
-        button.setAttribute('type', 'button');
-        button.setAttribute('aria-label', '复制代码');
-        button.setAttribute('title', '复制代码');
-
-        var tools = button.closest('.highlight-tools');
-        if (!tools) return;
-
-        var status = tools.querySelector('.pp-copy-status');
-        if (!status) {
-          status = document.createElement('span');
-          status.className = 'pp-copy-status';
-          status.setAttribute('aria-live', 'polite');
-          tools.appendChild(status);
-        }
-
-        var timer = null;
-        button.addEventListener('click', function () {
-          // 复制动作仍由 Butterfly 原有功能完成，这里只补充轻量状态反馈。
-          button.classList.add('pp-copied');
-          button.setAttribute('aria-label', '代码已复制');
-          button.setAttribute('title', '代码已复制');
-          status.textContent = '已复制';
-          status.classList.add('is-visible');
-
-          if (timer) window.clearTimeout(timer);
-          timer = window.setTimeout(function () {
-            button.classList.remove('pp-copied');
-            button.setAttribute('aria-label', '复制代码');
-            button.setAttribute('title', '复制代码');
-            status.classList.remove('is-visible');
-          }, 1600);
-        });
-      })(buttons[i]);
+  const toc = byId('card-toc')
+  const dialog = byId('toc-dialog')
+  const list = toc?.querySelector('.toc-content')
+  const percent = toc?.querySelector('.toc-percentage')
+  const links = Array.from(toc?.querySelectorAll('.toc-link') || [])
+  const sections = links.map(link => byId(decodeURIComponent(link.hash.slice(1))))
+  let current = -1
+  function revealCurrent() {
+    if (!links[current] || !list.clientHeight) return
+    const bounds = list.getBoundingClientRect()
+    const item = links[current].getBoundingClientRect()
+    if (item.top < bounds.top || item.bottom > bounds.bottom) {
+      list.scrollTop += item.top - bounds.top - bounds.height * .35
     }
   }
-
-  function init() {
-    addPageClass();
-    organizeCategoryCounts();
-    initSidebarCategoryToggle();
-    buildHeroIndex();
-    initGlassSurface();
-    initReadingProgress();
-    initCodeCopyFeedback();
-    initMobileToc();
+  if (toc) {
+    const compact = matchMedia('(max-width: 960px)')
+    function moveToc() {
+      if (dialog.open) dialog.close()
+      const host = compact.matches ? dialog : byId('aside-content')
+      host.append(toc)
+      revealCurrent()
+    }
+    compact.addEventListener('change', moveToc)
+    moveToc()
+    byId('mobile-toc-button').addEventListener('click', () => {
+      dialog.showModal()
+      revealCurrent()
+    })
+    dialog.addEventListener('click', event => {
+      if (event.target === dialog || event.target.closest('[data-close-toc], .toc-link')) dialog.close()
+    })
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
-  } else {
-    init();
+  const bar = byId('pp-reading-progress')
+  const top = byId('go-up')
+  const floating = top.parentElement
+  const scrollLabel = top.querySelector('span')
+  const header = byId('page-header')
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+  top.addEventListener('click', () => scrollTo({ top: 0, behavior: reduced.matches ? 'instant' : 'smooth' }))
+  let pending = false
+  function update() {
+    pending = false
+    const offset = header.offsetHeight + 30
+    const bounds = bar && article.getBoundingClientRect()
+    const end = bounds ? scrollY + bounds.bottom : root.scrollHeight
+    const progress = Math.min(1, scrollY / Math.max(1, end - innerHeight))
+    const label = `${Math.round(progress * 100)}%`
+    floating.hidden = scrollY < 240
+    if (scrollLabel.textContent !== label) scrollLabel.textContent = label
+    if (bar) bar.style.transform = `scaleX(${progress})`
+    if (!toc) return
+    if (percent.textContent !== label) percent.textContent = label
+    let lo = 0, hi = sections.length
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1
+      if (sections[mid]?.getBoundingClientRect().top <= offset) lo = mid + 1
+      else hi = mid
+    }
+    const next = Math.max(0, lo - 1)
+    if (current !== next) {
+      links[current]?.removeAttribute('aria-current')
+      current = next
+      links[current]?.setAttribute('aria-current', 'location')
+      revealCurrent()
+    }
   }
-
-  if (window.btf && typeof btf.addGlobalFn === 'function') {
-    btf.addGlobalFn('pjaxComplete', init);
+  function requestUpdate() {
+    if (!pending) requestAnimationFrame(update)
+    pending = true
   }
-})();
+  window.addEventListener('scroll', requestUpdate, { passive: true })
+  window.addEventListener('resize', requestUpdate)
+  if (article) new ResizeObserver(requestUpdate).observe(article)
+  update()
+})()
